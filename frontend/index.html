@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Driver Drowsiness Detection System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-kicker">AI Vehicle Safety</span>
+          <h1>Driver Drowsiness Detection System</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="top-chip" id="connection-chip">Backend Offline</span>
+          <button class="ghost-button" id="top-start">Start Monitoring</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">Realtime fatigue intelligence</p>
+            <h2>Smart driver monitoring with safety-biased live vision analytics.</h2>
+            <p class="hero-text">
+              The site now mirrors the final notebook logic: grayscale eye proxy extraction,
+              high-recall Gradient Boosting decisions at a 0.40 probability cutoff, and 3-frame
+              temporal smoothing before live fatigue alerts are shown.
+            </p>
+            <div class="hero-actions">
+              <button class="primary-button" id="hero-start">Start Monitoring</button>
+              <a href="#dashboard" class="secondary-link">View Dashboard</a>
+            </div>
+          </div>
+          <div class="hero-panel">
+            <div class="hero-glow"></div>
+            <div class="hero-stat">
+              <span>Classifier</span>
+              <strong id="hero-classifier">Gradient Boosting + Safety Bias</strong>
+            </div>
+            <div class="hero-stat">
+              <span>Signal Stack</span>
+              <strong>CLAHE &middot; High-Boost &middot; Sobel &middot; Prewitt &middot; Robert</strong>
+            </div>
+            <div class="hero-stat">
+              <span>Live Logic</span>
+              <strong>Eye proxy &lt; 0.45 or probability &gt; 0.40</strong>
+            </div>
+            <div class="hero-stat">
+              <span>Notebook Benchmark</span>
+              <strong>85.75% accuracy with 6.2% false negatives</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-index">01</span>
+            <h3>Realtime Fatigue Detection</h3>
+            <p>Streams live camera frames through the final notebook-derived enhancement and feature pipeline.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-index">02</span>
+            <h3>Safety-Biased Decisions</h3>
+            <p>Uses the final notebook thresholds for eye proxy and model probability to reduce missed drowsy frames.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-index">03</span>
+            <h3>Temporal Smoothing</h3>
+            <p>Applies 3-frame majority smoothing with rolling PERCLOS so the live status feels stable and deliberate.</p>
+          </article>
+        </section>
+
+        <section class="dashboard" id="dashboard">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Monitoring Dashboard</p>
+              <h2>Final notebook aligned live console</h2>
+            </div>
+            <div class="dashboard-actions">
+              <button class="primary-button" id="dashboard-start">Start Monitoring</button>
+              <button class="ghost-button" id="dashboard-stop">Stop</button>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="camera-panel panel">
+              <div class="panel-header">
+                <div>
+                  <span class="panel-kicker">Live Camera Feed</span>
+                  <h3>Smoothed realtime inference stream</h3>
+                </div>
+                <div class="signal-pill" id="session-pill">Idle</div>
+              </div>
+
+              <div class="video-frame">
+                <img id="camera-feed" alt="Live monitoring feed" />
+                <div class="video-overlay" id="video-overlay">
+                  <span class="overlay-status">Monitoring offline</span>
+                  <p>Start the session to activate the webcam and final notebook logic.</p>
+                </div>
+              </div>
+
+              <div class="camera-meta">
+                <div>
+                  <span>Classifier</span>
+                  <strong id="classifier-name">Pending</strong>
+                </div>
+                <div>
+                  <span>Model Source</span>
+                  <strong id="model-source">Waiting</strong>
+                </div>
+                <div>
+                  <span>Inference</span>
+                  <strong id="latency">0 ms</strong>
+                </div>
+                <div>
+                  <span>Stream FPS</span>
+                  <strong id="fps">0.0</strong>
+                </div>
+              </div>
+            </div>
+
+            <aside class="side-panel">
+              <div class="status-panel panel">
+                <div class="panel-header">
+                  <div>
+                    <span class="panel-kicker">Driver State</span>
+                    <h3 id="status-title">Idle</h3>
+                  </div>
+                  <span class="status-badge" id="status-badge">Idle</span>
+                </div>
+                <p class="status-copy" id="status-message">
+                  Monitoring is not running yet.
+                </p>
+                <div class="status-meta">
+                  <div>
+                    <span>Decision Mode</span>
+                    <strong id="decision-source">Pending</strong>
+                  </div>
+                  <div>
+                    <span>Confidence</span>
+                    <strong id="decision-confidence">0%</strong>
+                  </div>
+                  <div>
+                    <span>Eye Threshold</span>
+                    <strong id="eye-threshold">45%</strong>
+                  </div>
+                  <div>
+                    <span>False Negatives</span>
+                    <strong id="benchmark-fnr">6.2%</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="metrics-grid">
+                <article class="metric-card panel">
+                  <span>Eye Proxy</span>
+                  <strong id="metric-eye">0%</strong>
+                </article>
+                <article class="metric-card panel">
+                  <span>Attention Score</span>
+                  <strong id="metric-attention">0%</strong>
+                </article>
+                <article class="metric-card panel">
+                  <span>Drowsiness Duration</span>
+                  <strong id="metric-duration">0.0s</strong>
+                </article>
+                <article class="metric-card panel">
+                  <span>Alert Count</span>
+                  <strong id="metric-alerts">0</strong>
+                </article>
+                <article class="metric-card panel">
+                  <span>PERCLOS</span>
+                  <strong id="metric-perclos">0%</strong>
+                </article>
+                <article class="metric-card panel">
+                  <span>Drowsy Probability</span>
+                  <strong id="metric-probability">0%</strong>
+                </article>
+              </div>
+
+              <div class="panel timeline-panel">
+                <div class="panel-header">
+                  <div>
+                    <span class="panel-kicker">Recent Timeline</span>
+                    <h3>Smoothed fatigue pulse</h3>
+                  </div>
+                </div>
+                <div class="timeline-strip" id="timeline-strip"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

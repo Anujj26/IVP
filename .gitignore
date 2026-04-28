@@ -1,0 +1,14 @@
+.deps/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+server.stdout.log
+server.stderr.log
+frontend/node_modules/
+frontend/.vite/
+backend/models/*.joblib
+backend/models/*.json
+backend/models/*.pkl
