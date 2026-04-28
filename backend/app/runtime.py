@@ -34,8 +34,12 @@ class MonitoringRuntime:
             fatigue_index=0.0,
             score=0.0,
             threshold=settings.default_threshold,
-            eye_threshold=settings.eye_proxy_threshold,
+            eye_threshold=settings.eye_closed_ratio_threshold,
             probability_threshold=settings.probability_threshold,
+            eye_ratio=0.0,
+            eye_baseline=settings.default_open_ear,
+            calibration_progress=0.0,
+            closed_frames=0,
             face_detected=False,
             classifier="Pending",
             model_source="pending",
@@ -65,6 +69,8 @@ class MonitoringRuntime:
         with self._lock:
             if self._running:
                 return self.snapshot()
+            if self._pipeline is not None:
+                self._pipeline.reset_session()
             self._running = True
             self._history.clear()
             self._majority_history.clear()
@@ -76,7 +82,7 @@ class MonitoringRuntime:
             self._latest_metrics.timestamp = time.time()
             self._latest_metrics.state = "starting"
             self._latest_metrics.raw_state = "starting"
-            self._latest_metrics.message = "Initializing webcam and realtime monitoring..."
+            self._latest_metrics.message = "Initializing webcam and calibrating the driver eye baseline..."
             self._latest_metrics.error = None
             self._latest_metrics.session_active = False
             self._latest_metrics.timeline = []
@@ -121,19 +127,28 @@ class MonitoringRuntime:
             self._latest_metrics.session_active = False
             self._running = False
 
-    def _derive_state(self, is_drowsy: bool, perclos: float, drowsiness_duration: float) -> str:
+    def _derive_state(self, analysis: dict[str, Any], is_drowsy: bool, perclos: float, drowsiness_duration: float) -> str:
+        if not analysis["face_detected"]:
+            return "warning"
+        if analysis["calibration_progress"] < 100.0 and not is_drowsy:
+            return "starting"
         if perclos >= self.settings.danger_perclos or drowsiness_duration >= self.settings.drowsy_streak_seconds:
             return "drowsy"
         if is_drowsy or perclos >= self.settings.warning_perclos:
             return "warning"
         return "alert"
 
-    def _message_for_state(self, state: str) -> str:
+    def _message_for_state(self, state: str, analysis: dict[str, Any]) -> str:
+        if not analysis["face_detected"]:
+            return "Face tracking is lost. Center your face and keep both eyes visible."
+        if state == "starting":
+            progress = int(round(analysis["calibration_progress"]))
+            return f"Calibrating your open-eye baseline. Hold a natural forward gaze ({progress}% complete)."
         if state == "drowsy":
-            return "Smoothed eye signal is below the safety threshold. Issue an alert now."
+            return "Eyes have stayed closed beyond normal blink timing. Trigger an alert now."
         if state == "warning":
-            return "Safety-biased monitoring is seeing fatigue drift. Keep watching closely."
-        return "Eye proxy is stable and the smoothed signal remains in the alert zone."
+            return "Repeated or prolonged eye closure is building fatigue risk. Stay attentive."
+        return "Eyes are open and stable, and the calibrated signal is in the safe zone."
 
     def _compute_fps(self, now: float) -> float:
         self._frame_times.append(now)
@@ -201,7 +216,7 @@ class MonitoringRuntime:
             self._drowsy_started_at = None
 
         drowsiness_duration = 0.0 if self._drowsy_started_at is None else now - self._drowsy_started_at
-        state = self._derive_state(smoothed_is_drowsy, perclos, drowsiness_duration)
+        state = self._derive_state(analysis, smoothed_is_drowsy, perclos, drowsiness_duration)
         self._timeline.append(state)
         fatigue_index = min(100.0, (analysis["drowsiness_probability"] * 0.50) + (perclos * 0.50))
         attention_score = max(0.0, analysis["attention_score"] - (perclos * 0.10))
@@ -224,11 +239,15 @@ class MonitoringRuntime:
             threshold=analysis["threshold"],
             eye_threshold=analysis["eye_threshold"],
             probability_threshold=analysis["probability_threshold"],
+            eye_ratio=analysis["eye_ratio"],
+            eye_baseline=analysis["eye_baseline"],
+            calibration_progress=analysis["calibration_progress"],
+            closed_frames=analysis["closed_frames"],
             face_detected=analysis["face_detected"],
             classifier=analysis["classifier"],
             model_source=analysis["model_source"],
             decision_source=analysis["decision_source"],
-            message=self._message_for_state(state),
+            message=self._message_for_state(state, analysis),
             session_active=True,
             fps=fps,
             detection_latency_ms=analysis["latency_ms"],

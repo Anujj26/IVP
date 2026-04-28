@@ -37,6 +37,9 @@ const stopButton = document.getElementById("dashboard-stop");
 let metricsSocket = null;
 let streamActive = false;
 let pollHandle = null;
+let audioContext = null;
+let lastDrowsyBeepAt = 0;
+const drowsyBeepIntervalMs = 1200;
 
 function formatPercent(value) {
   return `${Math.round(Number(value || 0))}%`;
@@ -46,8 +49,12 @@ function formatSeconds(value) {
   return `${Number(value || 0).toFixed(1)}s`;
 }
 
-function formatCutoff(value) {
+function formatRatio(value) {
   return `${Math.round(Number(value || 0) * 100)}%`;
+}
+
+function formatFrames(value) {
+  return `${Math.round(Number(value || 0))} fr`;
 }
 
 function formatLabel(value) {
@@ -55,6 +62,19 @@ function formatLabel(value) {
     return "Idle";
   }
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatModelSource(value) {
+  if (!value) {
+    return "Waiting";
+  }
+  if (value === "adaptive-ear") {
+    return "Adaptive EAR";
+  }
+  if (value === "artifact") {
+    return "Hybrid Artifact";
+  }
+  return value;
 }
 
 function applyStateClass(node, state) {
@@ -67,6 +87,48 @@ function setOverlay(state, message) {
   const overlayMessage = elements.videoOverlay.querySelector("p");
   overlayText.textContent = formatLabel(state);
   overlayMessage.textContent = message;
+}
+
+function ensureAudioReady() {
+  if (!window.AudioContext && !window.webkitAudioContext) {
+    return null;
+  }
+
+  if (!audioContext) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    audioContext = new Context();
+  }
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume().catch(() => {});
+  }
+
+  return audioContext;
+}
+
+function playDrowsyBeep() {
+  const context = ensureAudioReady();
+  if (!context) {
+    return;
+  }
+
+  const now = window.performance.now();
+  if (now - lastDrowsyBeepAt < drowsyBeepIntervalMs) {
+    return;
+  }
+  lastDrowsyBeepAt = now;
+
+  const oscillator = context.createOscillator();
+  const gainNode = context.createGain();
+  oscillator.type = "square";
+  oscillator.frequency.setValueAtTime(880, context.currentTime);
+  gainNode.gain.setValueAtTime(0.0001, context.currentTime);
+  gainNode.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.02);
+  gainNode.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.22);
+  oscillator.connect(gainNode);
+  gainNode.connect(context.destination);
+  oscillator.start(context.currentTime);
+  oscillator.stop(context.currentTime + 0.24);
 }
 
 function ensureStream(active) {
@@ -99,31 +161,35 @@ function renderMetrics(payload) {
   const shouldStream = sessionActive || state === "starting";
   const message = payload.error || payload.message || "Monitoring is idle.";
 
+  if (sessionActive && state === "drowsy") {
+    playDrowsyBeep();
+  }
+
   elements.connectionChip.textContent = payload.error ? "Backend Error" : "Backend Online";
   applyStateClass(elements.connectionChip, payload.error ? "error" : "alert");
 
   const heroClassifier = payload.model_source === "artifact"
-    ? `${payload.classifier || "Gradient Boosting"} + Safety Bias`
-    : "Eye Proxy Threshold Fallback";
+    ? (payload.classifier || "Hybrid EAR Model")
+    : "Face Mesh + Adaptive EAR";
 
   elements.heroClassifier.textContent = heroClassifier;
   elements.classifierName.textContent = payload.classifier || "Pending";
-  elements.modelSource.textContent = payload.model_source || "Waiting";
+  elements.modelSource.textContent = formatModelSource(payload.model_source);
   elements.latency.textContent = `${Math.round(Number(payload.detection_latency_ms || 0))} ms`;
   elements.fps.textContent = Number(payload.fps || 0).toFixed(1);
 
   elements.sessionPill.textContent = sessionActive
-    ? `Live · ${payload.temporal_window || 3}-frame smoothing`
+    ? `Live | ${payload.temporal_window || 5}-frame smoothing`
     : state === "starting"
       ? "Starting camera..."
-    : "Idle";
+      : "Idle";
   elements.statusTitle.textContent = formatLabel(state);
   elements.statusBadge.textContent = formatLabel(state);
   elements.statusMessage.textContent = message;
   elements.decisionSource.textContent = payload.decision_source || "Pending";
   elements.decisionConfidence.textContent = formatPercent(payload.confidence);
-  elements.eyeThreshold.textContent = formatCutoff(payload.eye_threshold ?? 0.45);
-  elements.benchmarkFnr.textContent = `${Number(payload.false_negative_rate || 0).toFixed(1)}%`;
+  elements.eyeThreshold.textContent = `${formatRatio(payload.eye_threshold ?? 0.72)} of baseline`;
+  elements.benchmarkFnr.textContent = `${Math.round(Number(payload.calibration_progress || 0))}%`;
 
   applyStateClass(elements.sessionPill, state);
   applyStateClass(elements.statusBadge, state);
@@ -133,7 +199,7 @@ function renderMetrics(payload) {
   elements.metricDuration.textContent = formatSeconds(payload.drowsiness_duration);
   elements.metricAlerts.textContent = `${payload.alert_count ?? 0}`;
   elements.metricPerclos.textContent = formatPercent(payload.perclos);
-  elements.metricProbability.textContent = formatPercent(payload.drowsiness_probability);
+  elements.metricProbability.textContent = formatFrames(payload.closed_frames);
 
   renderTimeline(payload.timeline || []);
 
@@ -179,15 +245,16 @@ async function fetchState() {
 }
 
 async function startMonitoring() {
+  ensureAudioReady();
   renderMetrics({
     state: "starting",
     session_active: false,
-    message: "Initializing webcam and realtime monitoring...",
-    classifier: elements.classifierName.textContent,
-    model_source: elements.modelSource.textContent,
-    temporal_window: 3,
-    eye_threshold: 0.45,
-    false_negative_rate: 6.2,
+    message: "Initializing webcam and calibrating the driver eye baseline...",
+    classifier: "MediaPipe Face Mesh + Adaptive EAR",
+    model_source: "adaptive-ear",
+    temporal_window: 5,
+    eye_threshold: 0.72,
+    calibration_progress: 0,
   });
   await postJson("/api/monitor/start");
   document.getElementById("dashboard").scrollIntoView({ behavior: "smooth", block: "start" });

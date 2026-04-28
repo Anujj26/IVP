@@ -1,5 +1,7 @@
 .deps/
 .venv/
+.runtime-packages/
+.runtime-venv/
 __pycache__/
 *.pyc
 *.pyo
@@ -12,3 +14,4 @@ frontend/.vite/
 backend/models/*.joblib
 backend/models/*.json
 backend/models/*.pkl
+backend/models/*.task

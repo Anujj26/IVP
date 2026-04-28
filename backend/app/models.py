@@ -33,6 +33,10 @@ class FrameMetrics:
     threshold: float
     eye_threshold: float
     probability_threshold: float
+    eye_ratio: float
+    eye_baseline: float
+    calibration_progress: float
+    closed_frames: int
     face_detected: bool
     classifier: str
     model_source: str

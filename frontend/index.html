@@ -29,11 +29,11 @@
         <section class="hero">
           <div class="hero-copy">
             <p class="eyebrow">Realtime fatigue intelligence</p>
-            <h2>Smart driver monitoring with safety-biased live vision analytics.</h2>
+            <h2>Smart driver monitoring with calibrated eye-closure detection.</h2>
             <p class="hero-text">
-              The site now mirrors the final notebook logic: grayscale eye proxy extraction,
-              high-recall Gradient Boosting decisions at a 0.40 probability cutoff, and 3-frame
-              temporal smoothing before live fatigue alerts are shown.
+              The monitoring stack now uses a 468-point face mesh, adaptive eye aspect ratio
+              calibration, and blink-safe closure timing so real eye closure is measured from
+              eyelid geometry instead of brightness.
             </p>
             <div class="hero-actions">
               <button class="primary-button" id="hero-start">Start Monitoring</button>
@@ -43,20 +43,20 @@
           <div class="hero-panel">
             <div class="hero-glow"></div>
             <div class="hero-stat">
-              <span>Classifier</span>
-              <strong id="hero-classifier">Gradient Boosting + Safety Bias</strong>
+              <span>Detector</span>
+              <strong id="hero-classifier">Face Mesh + Adaptive EAR</strong>
             </div>
             <div class="hero-stat">
               <span>Signal Stack</span>
-              <strong>CLAHE &middot; High-Boost &middot; Sobel &middot; Prewitt &middot; Robert</strong>
+              <strong>468 Landmarks &middot; EAR &middot; Calibration &middot; Blink Filtering</strong>
             </div>
             <div class="hero-stat">
               <span>Live Logic</span>
-              <strong>Eye proxy &lt; 0.45 or probability &gt; 0.40</strong>
+              <strong>Closed when eye openness falls below the calibrated baseline gate</strong>
             </div>
             <div class="hero-stat">
-              <span>Notebook Benchmark</span>
-              <strong>85.75% accuracy with 6.2% false negatives</strong>
+              <span>Realtime Guardrails</span>
+              <strong>Per-user calibration, closed-frame streaking, and rolling PERCLOS</strong>
             </div>
           </div>
         </section>
@@ -64,18 +64,18 @@
         <section class="feature-grid">
           <article class="feature-card">
             <span class="feature-index">01</span>
-            <h3>Realtime Fatigue Detection</h3>
-            <p>Streams live camera frames through the final notebook-derived enhancement and feature pipeline.</p>
+            <h3>Precise Eye Geometry</h3>
+            <p>Tracks eyelid landmarks directly so open and closed eyes are separated by shape, not pixel brightness.</p>
           </article>
           <article class="feature-card">
             <span class="feature-index">02</span>
-            <h3>Safety-Biased Decisions</h3>
-            <p>Uses the final notebook thresholds for eye proxy and model probability to reduce missed drowsy frames.</p>
+            <h3>Adaptive Calibration</h3>
+            <p>Learns the driver&apos;s natural open-eye baseline during startup and keeps refining it while the gaze is stable.</p>
           </article>
           <article class="feature-card">
             <span class="feature-index">03</span>
-            <h3>Temporal Smoothing</h3>
-            <p>Applies 3-frame majority smoothing with rolling PERCLOS so the live status feels stable and deliberate.</p>
+            <h3>Blink-Safe Alerts</h3>
+            <p>Uses confirmed closed-frame streaks and rolling PERCLOS so short blinks do not trigger false fatigue alarms.</p>
           </article>
         </section>
 
@@ -96,7 +96,7 @@
               <div class="panel-header">
                 <div>
                   <span class="panel-kicker">Live Camera Feed</span>
-                  <h3>Smoothed realtime inference stream</h3>
+                  <h3>Calibrated realtime eye tracking</h3>
                 </div>
                 <div class="signal-pill" id="session-pill">Idle</div>
               </div>
@@ -105,7 +105,7 @@
                 <img id="camera-feed" alt="Live monitoring feed" />
                 <div class="video-overlay" id="video-overlay">
                   <span class="overlay-status">Monitoring offline</span>
-                  <p>Start the session to activate the webcam and final notebook logic.</p>
+                  <p>Start the session to activate the webcam and adaptive eye-closure tracking.</p>
                 </div>
               </div>
 
@@ -133,17 +133,17 @@
               <div class="status-panel panel">
                 <div class="panel-header">
                   <div>
-                    <span class="panel-kicker">Driver State</span>
-                    <h3 id="status-title">Idle</h3>
-                  </div>
-                  <span class="status-badge" id="status-badge">Idle</span>
+                  <span class="panel-kicker">Driver State</span>
+                  <h3 id="status-title">Idle</h3>
                 </div>
-                <p class="status-copy" id="status-message">
-                  Monitoring is not running yet.
-                </p>
-                <div class="status-meta">
-                  <div>
-                    <span>Decision Mode</span>
+                <span class="status-badge" id="status-badge">Idle</span>
+              </div>
+              <p class="status-copy" id="status-message">
+                Monitoring is not running yet.
+              </p>
+              <div class="status-meta">
+                <div>
+                    <span>Decision Model</span>
                     <strong id="decision-source">Pending</strong>
                   </div>
                   <div>
@@ -151,19 +151,19 @@
                     <strong id="decision-confidence">0%</strong>
                   </div>
                   <div>
-                    <span>Eye Threshold</span>
-                    <strong id="eye-threshold">45%</strong>
+                    <span>Closed Gate</span>
+                    <strong id="eye-threshold">72% of baseline</strong>
                   </div>
                   <div>
-                    <span>False Negatives</span>
-                    <strong id="benchmark-fnr">6.2%</strong>
+                    <span>Calibration</span>
+                    <strong id="benchmark-fnr">0%</strong>
                   </div>
                 </div>
               </div>
 
               <div class="metrics-grid">
                 <article class="metric-card panel">
-                  <span>Eye Proxy</span>
+                  <span>Eye Openness</span>
                   <strong id="metric-eye">0%</strong>
                 </article>
                 <article class="metric-card panel">
@@ -171,7 +171,7 @@
                   <strong id="metric-attention">0%</strong>
                 </article>
                 <article class="metric-card panel">
-                  <span>Drowsiness Duration</span>
+                  <span>Closure Duration</span>
                   <strong id="metric-duration">0.0s</strong>
                 </article>
                 <article class="metric-card panel">
@@ -183,8 +183,8 @@
                   <strong id="metric-perclos">0%</strong>
                 </article>
                 <article class="metric-card panel">
-                  <span>Drowsy Probability</span>
-                  <strong id="metric-probability">0%</strong>
+                  <span>Closed Frames</span>
+                  <strong id="metric-probability">0 fr</strong>
                 </article>
               </div>
 
@@ -192,7 +192,7 @@
                 <div class="panel-header">
                   <div>
                     <span class="panel-kicker">Recent Timeline</span>
-                    <h3>Smoothed fatigue pulse</h3>
+                    <h3>Realtime fatigue pulse</h3>
                   </div>
                 </div>
                 <div class="timeline-strip" id="timeline-strip"></div>

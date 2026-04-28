@@ -60,7 +60,7 @@ def batch_extract(pipeline: DrowsinessPipeline, samples: list[tuple[Path, int]])
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train notebook-derived drowsiness model artifacts.")
+    parser = argparse.ArgumentParser(description="Train landmark-derived drowsiness model artifacts.")
     parser.add_argument("--dataset-path", type=str, default=None, help="Path to the DDD dataset root.")
     parser.add_argument("--limit-per-class", type=int, default=4000, help="Max images to use per class.")
     parser.add_argument("--seed", type=int, default=42)
@@ -140,7 +140,7 @@ def main() -> None:
         "macro_f1": best_f1,
         "default_threshold": settings.default_threshold,
         "probability_threshold": settings.probability_threshold,
-        "eye_proxy_threshold": settings.eye_proxy_threshold,
+        "eye_closed_ratio_threshold": settings.eye_closed_ratio_threshold,
         "false_negative_rate": false_negative_rate * 100.0,
         "dataset_root": str(dataset_root),
         "limit_per_class": args.limit_per_class,
